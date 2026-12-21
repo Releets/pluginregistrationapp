@@ -3,7 +3,7 @@ eventRetention:
   schedule: '0 3 * * *' # Daily prune at 03:00 UTC.
   rules:
     - level: debug
-      days: null # Omit, set null, or use a value below 1 to disable persistence.
+      days: null # Null or nonpositive days disable persistence. Omission inherits the default.
     - level: warn
       days: 30
     - level: error

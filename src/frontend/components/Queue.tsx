@@ -35,19 +35,28 @@ export function Queue({ tab, identity, settings, login }: Props) {
     [settings.language]
   )
   const trpc = useTRPC()
-  const previous = useRef<string | undefined>(undefined)
+  const previous = useRef<{ ticket: number; userId: string } | undefined>(
+    undefined
+  )
   const [selected, select] = useState<number>()
   const join = useMutation(trpc.queue.join.mutationOptions())
   const leave = useMutation(trpc.queue.leave.mutationOptions())
   const stream = useSubscription(trpc.queue.watch.subscriptionOptions({ tab }))
   const latest = stream.data
+  const leaving = leave.isError ? undefined : leave.variables?.ticket
   useEffect(() => {
     // A reconnect clears cached data. Only a server snapshot can change the holder.
     if (!latest) return
-    const current = latest.queue[0]?.userId
-    notify(previous.current, current, identity.userId, settings.audioMode)
+    const current = latest.queue[0]
+    if (previous.current?.ticket !== leaving)
+      notify(
+        previous.current?.userId,
+        current?.userId,
+        identity.userId,
+        settings.audioMode
+      )
     previous.current = current
-  }, [latest, identity.userId, settings.audioMode])
+  }, [latest, leaving, identity.userId, settings.audioMode])
   if (stream.status === 'error' || stream.error)
     return (
       <p role="alert">
@@ -77,22 +86,14 @@ export function Queue({ tab, identity, settings, login }: Props) {
     select(ticket)
   }
   function remove(ticket: number) {
-    if (ticket === holder?.ticket) previous.current = undefined
     select(undefined)
-    leave.mutate(
-      {
-        tab,
-        ticket,
-        userId: identity.userId,
-        privateKey: identity.privateKey,
-        godmodePw: settings.godmodePw || undefined,
-      },
-      {
-        onError: () => {
-          previous.current = holder?.userId
-        },
-      }
-    )
+    leave.mutate({
+      tab,
+      ticket,
+      userId: identity.userId,
+      privateKey: identity.privateKey,
+      godmodePw: settings.godmodePw || undefined,
+    })
   }
   return (
     <>
