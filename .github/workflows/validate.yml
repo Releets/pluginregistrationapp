@@ -1,0 +1,51 @@
+name: Validate
+
+on:
+  pull_request:
+    branches:
+      - main
+      - release/*
+
+jobs:
+  main:
+    name: Check and Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run checks
+        run: bun run check
+
+      - name: Run tests
+        run: bun run test
+
+      - run: bun run build
+
+      - name: Boot the image against a migrated volume
+        run: |
+          export TABS=Sample GODMODE="$(openssl rand -hex 24)"
+          mkdir data
+          echo '{}' > data/auth.json
+          echo '[{"id":"018f526a-d878-4c77-8738-d87cabc9391a","username":"Fixture","estimated":2,"entered":1000,"exited":2000}]' > data/sample.json
+          echo '[]' > data/uptime.json
+          sudo chown -R 1000:1000 data
+          docker compose build
+          docker compose run --rm app bun index.js --migrate-legacy
+          test -s data/database/sqlite.db
+          test -z "$(find data -name '*.json' -print -quit)"
+          docker compose up --wait --wait-timeout 90
+          curl --fail http://localhost:5173/
+          curl --fail http://localhost:5173/api/queue.tabs | grep -q Sample
+          docker compose exec -T app bun -e '
+            import { Database } from "bun:sqlite"
+            const db = new Database("data/database/sqlite.db", { readonly: true })
+            const row = db.query("SELECT * FROM entries").get()
+            if (row.tab !== "sample" || row.username !== "Fixture" || row.exited !== 2000) process.exit(1)
+          '
+          docker compose down

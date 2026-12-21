@@ -1,25 +1,40 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# dependencies (bun install)
+node_modules
 
-# data
-**/data
+# app data
+data/
+# Legacy default used by older template checkouts.
+appdata/
 
-# dependencies
-**/node_modules
-**/.pnp
-.pnp.js
+# output
+out
+dist
+*.tgz
 
-# testing
-**/coverage
+# code coverage
+coverage
+*.lcov
 
-# production
-**/build
-**/dist
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+!.env.example
+
+# caches
+.eslintcache
+.cache
 *.tsbuildinfo
 
-# misc
-.DS_Store
-.env*
+# IntelliJ based IDEs
+.idea
 
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Finder (MacOS) folder config
+.DS_Store

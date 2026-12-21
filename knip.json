@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@latest/schema.json",
+  "entry": ["src/frontend/frontend.tsx", "tests/**/*.test.{ts,tsx}"],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+  "treatConfigHintsAsErrors": true,
+  "ignoreDependencies": [
+    "react-doctor",
+    "@fontsource-variable/manrope",
+    "daisyui",
+    "tailwindcss"
+  ]
+}

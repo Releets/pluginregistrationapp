@@ -1,0 +1,16 @@
+**
+!package.json
+!bun.lock
+!bunfig.toml
+!tsconfig.json
+!config/config.example.yaml
+!drizzle/*.sql
+!drizzle/meta/_journal.json
+!scripts/build.ts
+!tests/**/*.ts
+!src/**/*.ts
+!src/**/*.tsx
+!src/frontend/audio/*.mp3
+!src/frontend/public/index.html
+!src/frontend/public/index.css
+!src/frontend/public/favicon.svg

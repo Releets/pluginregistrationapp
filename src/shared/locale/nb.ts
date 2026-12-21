@@ -1,0 +1,92 @@
+import type { Language } from './en'
+
+export const language: Language = {
+  settings: 'Innstillinger',
+  save: 'Lagre endringer',
+  cancel: 'Avbryt',
+  waiting: 'Venteliste',
+  empty: 'Ingen venter',
+  emptyHistory: 'Ingen avsluttede bestillinger ennå',
+  full: 'Køen er full',
+  ready: 'Ledig plass',
+  busy: 'Har plassen',
+  you: 'Deg',
+  duration: 'Varighet',
+  loading: 'Kobler til…',
+  retry: 'Prøv igjen',
+  nameRequired: 'Skriv inn navnet ditt i innstillingene.',
+  invalid: 'Bruk 2–8 tegn i navnet ditt.',
+  loginIntro: 'Velg et navn teamet ditt kjenner igjen.',
+  remove: 'Fjern',
+  noAccess: 'Bare eieren eller en administrator kan fjerne en bestilling.',
+  stale: 'Identiteten er ikke lenger gyldig. Logg inn på nytt.',
+  turn: 'Du er neste',
+  uptimeError: 'Kunne ikke hente oppetid',
+  remaining: (hours: number, minutes: number) =>
+    (hours ? String(hours) + ' t ' : '') + String(minutes) + ' min igjen',
+  underMinute: 'Under ett minutt',
+  ending: 'Avsluttes nå',
+  notifications: 'Nettleservarsler',
+  notificationHint:
+    'Hold denne køen åpen for å få varsel når turen din starter eller slutter.',
+  blocked: 'Tillat varsler for dette nettstedet i nettleserinnstillingene.',
+  unsupported: 'Varsler krever HTTPS og en nettleser som støtter dem.',
+  dismissed: 'Tillatelse mangler. Prøv igjen for å slå på varsler.',
+  promoted: 'Det er din tur',
+  ended: 'Turen din er over',
+  uptime: 'Oppetid',
+  details: 'Kødetaljer',
+  metadata: {
+    name: 'Norsk',
+    code: 'nb',
+  },
+  main: {
+    title: 'Plugin Registration-kø',
+  },
+  nav: {
+    yourName: 'Ditt navn',
+    hideLog: 'Skjul logg',
+    hideUptime: 'Skjul oppetid',
+    audioMode: 'Tobias-modus',
+    godmodePw: 'Godmode-passord',
+    language: 'Språk',
+    createIssue: 'Opprett et issue',
+    username: 'Navn',
+  },
+  queue: {
+    takeOver: 'Overta',
+    joinQueue: 'Gå i kø',
+    imDone: 'Jeg er ferdig',
+    leaveQueue: 'Forlat køen',
+  },
+  queueDisplay: {
+    bookedUntil: 'Booket til',
+    hourEstimate: (n: number) => `${n} time${n === 1 ? '' : 'r'}`,
+  },
+  uptimeDisplay: {
+    percentLine: (pct: number) => `${pct.toFixed(1)}% oppetid`,
+    footerStart: 'For 30 dager siden',
+    footerEnd: 'I dag',
+  },
+  exitModal: {
+    line1: 'Er du sikker på at du vil trekke',
+    line2: 'fra køen?',
+    confirm: 'Bekreft',
+  },
+  history: {
+    title: 'Logg',
+  },
+  login: {
+    title: 'Logg inn',
+    submit: 'Logg inn',
+    loggingIn: 'Logger inn...',
+  },
+  alerts: {
+    tabsLoadFailed: 'Kunne ikke hente faner fra serveren',
+    addToQueueFailed: 'Kunne ikke gå i køen',
+    removeFromQueueFailed: 'Kunne ikke fjerne deg fra køen',
+  },
+  errors: {
+    loginFailed: 'Kunne ikke logge inn',
+  },
+}
