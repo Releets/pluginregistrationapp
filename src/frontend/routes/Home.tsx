@@ -1,0 +1,186 @@
+import { Cable } from '@frontend/components/Cable'
+import { LanguageSelect, Preferences } from '@frontend/components/Preferences'
+import { Queue } from '@frontend/components/Queue'
+import { Uptime } from '@frontend/components/Uptime'
+import {
+  preferredTab,
+  readIdentity,
+  readSettings,
+  saveSettings,
+} from '@frontend/lib/preferences'
+import { useTRPC } from '@frontend/lib/trpc'
+import { languages } from '@shared/locale'
+import { nameSchema, type Identity, type Settings } from '@shared/queue'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowRight, PlugZap, Settings2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+
+export default function Home() {
+  const [settings, setSettings] = useState(readSettings)
+  const [identity, setIdentity] = useState(readIdentity)
+  const [open, show] = useState(false)
+  const [name, rename] = useState(identity?.name ?? '')
+  const trpc = useTRPC()
+  const register = useMutation(trpc.queue.register.mutationOptions())
+  const t = languages[settings.language]
+  useEffect(() => {
+    document.documentElement.lang = t.metadata.code
+    document.title = t.main.title
+  }, [t])
+
+  function updateUser(value: Identity) {
+    localStorage.setItem('userIdentity', JSON.stringify(value))
+    setIdentity(value)
+  }
+  function updateSettings(value: Settings) {
+    saveSettings(value)
+    setSettings(value)
+  }
+  return (
+    <>
+      <header>
+        <div className="wrap line">
+          <div className="brand">
+            <span>
+              <PlugZap size={24} />
+            </span>
+            Plugin Registration
+          </div>
+          {identity && (
+            <button
+              className="user"
+              aria-label={t.settings}
+              onClick={() => show(true)}>
+              <span>{identity.name}</span>
+              <Settings2 size={20} />
+            </button>
+          )}
+        </div>
+      </header>
+      <main className="wrap">
+        {identity ? (
+          <>
+            <Board
+              identity={identity}
+              settings={settings}
+              login={() => setIdentity(undefined)}
+            />
+            {open && (
+              <Preferences
+                settings={settings}
+                name={identity.name}
+                close={() => show(false)}
+                save={(next, draft) => {
+                  updateUser({ ...identity, name: next })
+                  updateSettings(draft)
+                  show(false)
+                }}
+              />
+            )}
+          </>
+        ) : (
+          <div className="login">
+            <div className="art">
+              <Cable />
+            </div>
+            <form
+              onSubmit={e => {
+                e.preventDefault()
+                const valid = nameSchema.safeParse(name)
+                if (valid.success)
+                  register.mutate(undefined, {
+                    onSuccess: keys =>
+                      updateUser({ ...keys, name: valid.data }),
+                  })
+              }}>
+              <h1>{t.login.title}</h1>
+              <p>{t.loginIntro}</p>
+              <label>
+                {t.nav.yourName}
+                <input
+                  required
+                  minLength={2}
+                  maxLength={8}
+                  autoComplete="nickname"
+                  value={name}
+                  onChange={e => rename(e.target.value)}
+                />
+              </label>
+              {name && !nameSchema.safeParse(name).success && (
+                <p role="alert">{t.invalid}</p>
+              )}
+              <button
+                type="submit"
+                className="primary"
+                disabled={
+                  register.isPending || !nameSchema.safeParse(name).success
+                }>
+                {register.isPending ? t.login.loggingIn : t.login.submit}
+                <ArrowRight size={18} />
+              </button>
+              {register.error && <p role="alert">{t.errors.loginFailed}</p>}
+              <LanguageSelect
+                t={t}
+                change={language => updateSettings({ ...settings, language })}
+              />
+            </form>
+          </div>
+        )}
+      </main>
+    </>
+  )
+}
+
+function Board({
+  identity,
+  settings,
+  login,
+}: {
+  identity: Identity
+  settings: Settings
+  login: () => void
+}) {
+  const trpc = useTRPC()
+  const tabs = useQuery(trpc.queue.tabs.queryOptions())
+  const [choice, choose] = useState<string>()
+  const list = tabs.data ?? []
+  const tab = list.find(t => t.id === choice)?.id ?? preferredTab(list)
+  const t = languages[settings.language]
+  useEffect(() => {
+    if (!tab) return
+    localStorage.setItem('lastActiveTab', tab)
+    const url = new URL(location.href)
+    url.searchParams.set('tab', tab)
+    history.replaceState(null, '', url)
+  }, [tab])
+  if (tabs.error)
+    return (
+      <p role="alert">
+        {t.alerts.tabsLoadFailed}{' '}
+        <button onClick={() => tabs.refetch()}>{t.retry}</button>
+      </p>
+    )
+  if (!tab) return <p role="status">{t.loading}</p>
+  return (
+    <>
+      <nav>
+        {list.map(({ id, label }) => (
+          <button
+            aria-current={id === tab ? 'page' : undefined}
+            key={id}
+            onClick={() => choose(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <Queue
+        key={tab}
+        tab={tab}
+        identity={identity}
+        settings={settings}
+        login={login}
+      />
+      {!settings.hideUptime && <Uptime t={t} />}
+    </>
+  )
+}

@@ -1,0 +1,7 @@
+[serve.static]
+plugins = ["bun-plugin-tailwind"]
+
+[test]
+coverage = true
+coverageThreshold = 0.8
+coverageReporter = ["text", "lcov"]

@@ -1,0 +1,34 @@
+services:
+  app:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: dockerfile
+      target: development
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: sync
+          path: ./drizzle
+          target: /app/drizzle
+        - action: sync
+          path: ./tests
+          target: /app/tests
+        - action: rebuild
+          path: ./dockerfile
+        - action: rebuild
+          path: ./docker-compose.dev.yml
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./bun.lock
+        - action: rebuild
+          path: ./tsconfig.json
+    env_file:
+      - .env
+    ports:
+      - 3101:3101
+    volumes:
+      - ./data:/app/data

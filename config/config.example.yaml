@@ -1,0 +1,10 @@
+eventRetention:
+  days: 7 # Default retention (days) for levels not listed under `rules`.
+  schedule: '0 3 * * *' # Daily prune at 03:00 UTC.
+  rules:
+    - level: debug
+      days: null # Omit, set null, or use a value below 1 to disable persistence.
+    - level: warn
+      days: 30
+    - level: error
+      days: 90

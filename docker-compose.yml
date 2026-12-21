@@ -1,49 +1,27 @@
 services:
-  frontend:
-    container_name: client
+  app:
+    image: ${APP_IMAGE:-pluginregistrationapp:local}
     build:
-      dockerfile: ./client-dev.dockerfile
-      args:
-        BACKEND_URL: http://localhost:6969
-    develop:
-      watch:
-        - action: sync
-          path: ./client
-          target: /opt/pluginregistrationapp/client
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./models
-          target: /opt/pluginregistrationapp/models
-        - action: rebuild
-          path: ./client-dev.dockerfile
-        - action: rebuild
-          path: ./docker-compose.yml
-        - action: rebuild
-          path: ./client/*.{js,ts,json}
-    ports:
-      - "5173:5173"
-    restart: always
-
-  backend:
-    container_name: server
-    build:
-      dockerfile: ./server-dev.dockerfile
-    develop:
-      watch:
-        - action: sync
-          path: ./server
-          target: /opt/pluginregistrationapp/server
-          ignore:
-            - node_modules/
-        - action: sync
-          path: ./models
-          target: /opt/pluginregistrationapp/models
-    ports:
-      - "6969:6969"
+      context: .
+      dockerfile: dockerfile
+      target: runtime
     environment:
-      GODMODE: admin
-      TABS: DELE,Safest,Nordamed
-    restart: always
+      TABS: ${TABS:?Set TABS}
+      GODMODE: ${GODMODE:?Set GODMODE}
+      NODE_ENV: production
+    ports:
+      - '${HOST_PORT:-5173}:3101'
     volumes:
-      - ./data:/opt/pluginregistrationapp/data
+      - ${DATA_DIR:-./data}:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          'if (!(await fetch("http://localhost:3101/")).ok) process.exit(1)',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3

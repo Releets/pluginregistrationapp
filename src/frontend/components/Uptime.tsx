@@ -1,0 +1,49 @@
+import { useTRPC } from '@frontend/lib/trpc'
+import type { Language } from '@shared/locale'
+import { useQuery } from '@tanstack/react-query'
+import { Activity } from 'lucide-react'
+
+export function Uptime({ t }: { t: Language }) {
+  const trpc = useTRPC()
+  const { data, error, refetch } = useQuery(
+    trpc.queue.uptime.queryOptions(undefined, { refetchInterval: 300_000 })
+  )
+  if (error)
+    return (
+      <p role="alert">
+        {t.uptimeError} <button onClick={() => refetch()}>{t.retry}</button>
+      </p>
+    )
+  if (!data) return null
+  return (
+    <section className="uptime">
+      <h2>
+        <Activity />
+        {t.uptimeDisplay.percentLine(data.percentage)}
+      </h2>
+      <div className="timeline">
+        {data.days.map(({ date, actual, expected }) => {
+          const text =
+            date +
+            ' · ' +
+            t.uptimeDisplay.percentLine((actual / expected) * 100)
+          return (
+            <button
+              type="button"
+              key={date}
+              aria-label={text}
+              className={
+                actual === 0 ? 'down' : actual === expected ? 'up' : 'partial'
+              }>
+              <span>{text}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="line">
+        <span>{t.uptimeDisplay.footerStart}</span>
+        <span>{t.uptimeDisplay.footerEnd}</span>
+      </div>
+    </section>
+  )
+}
