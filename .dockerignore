@@ -13,3 +13,4 @@
 !src/frontend/audio/*.mp3
 !src/frontend/public/index.html
 !src/frontend/public/index.css
+!src/frontend/public/favicon.svg
