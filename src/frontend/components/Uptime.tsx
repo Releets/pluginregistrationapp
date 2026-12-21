@@ -2,6 +2,7 @@ import { useTRPC } from '@frontend/lib/trpc'
 import type { Language } from '@shared/locale'
 import { useQuery } from '@tanstack/react-query'
 import { Activity } from 'lucide-react'
+import * as m from 'motion/react-m'
 
 export function Uptime({ t }: { t: Language }) {
   const trpc = useTRPC()
@@ -25,13 +26,16 @@ export function Uptime({ t }: { t: Language }) {
         className="timeline"
         role="radiogroup"
         aria-label={t.uptimeDisplay.percentLine(data.percentage)}>
-        {data.days.map(({ date, actual, expected }) => {
+        {data.days.map(({ date, actual, expected }, i) => {
           const text =
             date +
             ' · ' +
             t.uptimeDisplay.percentLine((actual / expected) * 100)
           return (
-            <label
+            <m.label
+              initial={{ scaleY: 0.25, opacity: 0 }}
+              animate={{ scaleY: 1, opacity: 1 }}
+              transition={{ duration: 0.18, delay: i * 0.008 }}
               key={date}
               className={
                 actual === 0 ? 'down' : actual === expected ? 'up' : 'partial'
@@ -43,7 +47,7 @@ export function Uptime({ t }: { t: Language }) {
                 defaultChecked={date === data.days.at(-1)?.date}
               />
               <span>{text}</span>
-            </label>
+            </m.label>
           )
         })}
       </div>

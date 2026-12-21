@@ -29,6 +29,7 @@
     "drizzle-orm": "^0.45.2",
     "@fontsource-variable/manrope": "^5.2.0",
     "lucide-react": "^1.24.0",
+    "motion": "^15.0.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-error-boundary": "^6.1.2",

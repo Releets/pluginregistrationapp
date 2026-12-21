@@ -1,4 +1,5 @@
 import { notify } from '@frontend/lib/audio'
+import { reveal } from '@frontend/lib/motion'
 import { useTRPC } from '@frontend/lib/trpc'
 import { languages, type Language } from '@shared/locale'
 import {
@@ -11,6 +12,8 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useSubscription } from '@trpc/tanstack-react-query'
 import { ChevronDown, Clock3, UserRoundMinus } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from './Dialog'
 import { Uptime } from './Uptime'
@@ -93,7 +96,7 @@ export function Queue({ tab, label, identity, settings, login }: Props) {
   }
   return (
     <>
-      <section className="ticket">
+      <m.section className="ticket" key={holder?.ticket ?? 'free'} {...reveal}>
         <Availability
           t={t}
           holder={holder}
@@ -102,7 +105,7 @@ export function Queue({ tab, label, identity, settings, login }: Props) {
           choose={choose}
           time={time}
         />
-      </section>
+      </m.section>
       {invalid && <p role="alert">{t.nameRequired}</p>}
       {error && (
         <BookingError
@@ -112,36 +115,18 @@ export function Queue({ tab, label, identity, settings, login }: Props) {
           login={login}
         />
       )}
-      <div className="board">
+      <m.div className="board" {...reveal}>
         {holder && (
-          <section>
-            <h2>
-              {t.waiting}
-              <span className="count">{waiting.length}</span>
-            </h2>
-            {waiting.length === 0 && <p>{t.empty}</p>}
-            <ol>
-              {waiting.map((item, i) => (
-                <li key={item.ticket}>
-                  <span className="place">{i + 1}</span>
-                  <button
-                    disabled={busy || !canRemove(item.userId)}
-                    onClick={() => choose(item.ticket)}>
-                    {item.username}
-                    {item === mine && <small>{t.you}</small>}
-                    {canRemove(item.userId) && (
-                      <UserRoundMinus size={16} aria-label={t.remove} />
-                    )}
-                  </button>
-                  <span className="duration">
-                    {t.queueDisplay.hourEstimate(item.estimated)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <WaitingList
+            t={t}
+            waiting={waiting}
+            myTicket={mine?.ticket}
+            busy={busy}
+            canRemove={canRemove}
+            choose={choose}
+          />
         )}
-        <div className="controls">
+        <m.div layout="position" className="controls">
           <BookingActions
             t={t}
             position={mine ? queue.indexOf(mine) : -1}
@@ -156,35 +141,95 @@ export function Queue({ tab, label, identity, settings, login }: Props) {
               join.mutate({ ...identity, tab, estimated })
             }}
           />
-        </div>
+        </m.div>
         <QueueDetails
           settings={settings}
           history={history}
           time={time}
           date={date}
         />
-      </div>
-      {modal && (
-        <Dialog
-          title={t.remove}
-          cancel={t.cancel}
-          close={() => select(undefined)}>
-          <p>
-            {t.exitModal.line1} <strong>{modal.username}</strong>{' '}
-            {t.exitModal.line2}
-          </p>
-          <div className="line">
-            <button onClick={() => select(undefined)}>{t.cancel}</button>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => remove(modal.ticket)}>
-              {t.exitModal.confirm}
-            </button>
-          </div>
-        </Dialog>
-      )}
+      </m.div>
+      <AnimatePresence>
+        {modal && (
+          <Dialog
+            title={t.remove}
+            cancel={t.cancel}
+            close={() => select(undefined)}>
+            <p>
+              {t.exitModal.line1} <strong>{modal.username}</strong>{' '}
+              {t.exitModal.line2}
+            </p>
+            <div className="line">
+              <button onClick={() => select(undefined)}>{t.cancel}</button>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => remove(modal.ticket)}>
+                {t.exitModal.confirm}
+              </button>
+            </div>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </>
+  )
+}
+
+function WaitingList({
+  t,
+  waiting,
+  myTicket,
+  busy,
+  canRemove,
+  choose,
+}: {
+  t: Language
+  waiting: {
+    ticket: number
+    userId: string
+    username: string
+    estimated: number
+  }[]
+  myTicket?: number
+  busy: boolean
+  canRemove: (userId: string) => boolean
+  choose: (ticket: number) => void
+}) {
+  return (
+    <m.section {...reveal}>
+      <h2>
+        {t.waiting}
+        <m.span key={waiting.length} {...reveal} className="count">
+          {waiting.length}
+        </m.span>
+      </h2>
+      {waiting.length === 0 && <m.p {...reveal}>{t.empty}</m.p>}
+      <ol>
+        <AnimatePresence initial={false} mode="popLayout">
+          {waiting.map((item, i) => (
+            <m.li
+              layout="position"
+              key={item.ticket}
+              {...reveal}
+              exit={{ ...reveal.exit, pointerEvents: 'none' }}>
+              <span className="place">{i + 1}</span>
+              <button
+                disabled={busy || !canRemove(item.userId)}
+                onClick={() => choose(item.ticket)}>
+                {item.username}
+                {item.ticket === myTicket && <small>{t.you}</small>}
+                {canRemove(item.userId) && (
+                  <UserRoundMinus size={16} aria-label={t.remove} />
+                )}
+              </button>
+              <span className="duration">
+                {t.queueDisplay.hourEstimate(item.estimated)}
+              </span>
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ol>
+    </m.section>
   )
 }
 
@@ -203,36 +248,59 @@ function QueueDetails({
   if (settings.hideLog && settings.hideUptime) return null
   const t = languages[settings.language]
   return (
-    <details onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>
+    <m.div className="details" layout="position">
+      <button
+        type="button"
+        className="disclosure"
+        aria-expanded={open}
+        aria-controls="queue-details"
+        onClick={() => setOpen(!open)}>
         {settings.hideLog
           ? t.uptime
           : settings.hideUptime
             ? t.history.title
             : t.details}
         <ChevronDown size={16} />
-      </summary>
-      {!settings.hideLog && (
-        <section>
-          {!settings.hideUptime && <h2>{t.history.title}</h2>}
-          {history.length === 0 && <p>{t.emptyHistory}</p>}
-          <ul>
-            {history.map(
-              ({ ticket, username, exited }) =>
-                exited !== null && (
-                  <li key={ticket}>
-                    {username}
-                    <time dateTime={new Date(exited).toISOString()}>
-                      {date.format(exited)} <span>·</span> {time.format(exited)}
-                    </time>
-                  </li>
-                )
-            )}
-          </ul>
-        </section>
-      )}
-      {open && !settings.hideUptime && <Uptime t={t} />}
-    </details>
+      </button>
+      <div id="queue-details" inert={!open}>
+        <AnimatePresence>
+          {open && (
+            <m.div
+              initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0 }}
+              animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }}
+              exit={{
+                clipPath: 'inset(0 0 100% 0)',
+                opacity: 0,
+                transition: { duration: 0.16 },
+              }}>
+              {!settings.hideLog && (
+                <section>
+                  {!settings.hideUptime && <h2>{t.history.title}</h2>}
+                  {history.length === 0 && <p>{t.emptyHistory}</p>}
+                  <ul>
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {history.map(
+                        ({ ticket, username, exited }) =>
+                          exited !== null && (
+                            <m.li layout="position" key={ticket} {...reveal}>
+                              {username}
+                              <time dateTime={new Date(exited).toISOString()}>
+                                {date.format(exited)} <span>·</span>{' '}
+                                {time.format(exited)}
+                              </time>
+                            </m.li>
+                          )
+                      )}
+                    </AnimatePresence>
+                  </ul>
+                </section>
+              )}
+              {!settings.hideUptime && <Uptime t={t} />}
+            </m.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </m.div>
   )
 }
 
@@ -275,22 +343,24 @@ function BookingActions({
           ? t.turn
           : `#${position} · ${t.waiting}`
     return (
-      <div className="actions">
-        <strong>{status}</strong>
+      <m.div className="actions" {...reveal} key="mine">
+        <m.strong key={position} {...reveal}>
+          {status}
+        </m.strong>
         <button className="primary" disabled={busy} onClick={onLeave}>
           {position === 0 ? t.queue.imDone : t.queue.leaveQueue}
         </button>
-      </div>
+      </m.div>
     )
   }
   if (count >= CAPACITY)
     return (
-      <div className="actions">
+      <m.div className="actions" {...reveal} key="full">
         <strong>{t.full}</strong>
-      </div>
+      </m.div>
     )
   return (
-    <div className="actions">
+    <m.div className="actions" {...reveal} key="join">
       <label>
         <span className="sr-only">{t.duration}</span>
         <select
@@ -309,7 +379,7 @@ function BookingActions({
         onClick={() => onJoin(estimated)}>
         {count ? t.queue.joinQueue : t.queue.takeOver}
       </button>
-    </div>
+    </m.div>
   )
 }
 
@@ -394,8 +464,10 @@ function FinishTime({
       </div>
       <div className="remaining">
         <div className="meter" aria-hidden="true">
-          <div
-            style={{ width: `${Math.min(100, (remaining / duration) * 100)}%` }}
+          <m.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: Math.min(1, remaining / duration) }}
+            transition={{ duration: 0.42, ease: 'easeOut' }}
           />
         </div>
         <span>

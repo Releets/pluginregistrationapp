@@ -1,3 +1,4 @@
+import { MotionProvider } from '@frontend/contexts/MotionProvider'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -9,10 +10,12 @@ const root = document.getElementById('root')
 if (!root) throw new Error('Missing root element')
 createRoot(root).render(
   <StrictMode>
-    <ApiProvider>
-      <ErrorBoundary FallbackComponent={ErrorPage}>
-        <Home />
-      </ErrorBoundary>
-    </ApiProvider>
+    <MotionProvider>
+      <ApiProvider>
+        <ErrorBoundary FallbackComponent={ErrorPage}>
+          <Home />
+        </ErrorBoundary>
+      </ApiProvider>
+    </MotionProvider>
   </StrictMode>
 )

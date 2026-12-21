@@ -1,5 +1,6 @@
 import { LanguageSelect, Preferences } from '@frontend/components/Preferences'
 import { Queue } from '@frontend/components/Queue'
+import { reveal } from '@frontend/lib/motion'
 import {
   preferredTab,
   readIdentity,
@@ -11,6 +12,8 @@ import { languages } from '@shared/locale'
 import { loginNameSchema, type Identity, type Settings } from '@shared/queue'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { PlugZap, Settings2 } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffect, useState } from 'react'
 
 export default function Home() {
@@ -36,7 +39,7 @@ export default function Home() {
   }
   return (
     <>
-      <header>
+      <m.header {...reveal}>
         <div className="wrap line">
           <div className="brand">
             <span>
@@ -45,16 +48,19 @@ export default function Home() {
             Plugin Registration
           </div>
           {identity && (
-            <button
+            <m.button
+              {...reveal}
               className="user"
               aria-label={t.settings}
               onClick={() => show(true)}>
-              <span>{identity.name}</span>
+              <m.span key={identity.name} {...reveal}>
+                {identity.name}
+              </m.span>
               <Settings2 size={20} />
-            </button>
+            </m.button>
           )}
         </div>
-      </header>
+      </m.header>
       <main className="wrap">
         {identity ? (
           <>
@@ -66,21 +72,23 @@ export default function Home() {
                 setIdentity(undefined)
               }}
             />
-            {open && (
-              <Preferences
-                settings={settings}
-                name={identity.name}
-                close={() => show(false)}
-                save={(next, draft) => {
-                  updateUser({ ...identity, name: next })
-                  updateSettings(draft)
-                  show(false)
-                }}
-              />
-            )}
+            <AnimatePresence>
+              {open && (
+                <Preferences
+                  settings={settings}
+                  name={identity.name}
+                  close={() => show(false)}
+                  save={(next, draft) => {
+                    updateUser({ ...identity, name: next })
+                    updateSettings(draft)
+                    show(false)
+                  }}
+                />
+              )}
+            </AnimatePresence>
           </>
         ) : (
-          <div className="login">
+          <m.div className="login" {...reveal}>
             <form
               onSubmit={e => {
                 e.preventDefault()
@@ -113,7 +121,9 @@ export default function Home() {
                 disabled={
                   register.isPending || !loginNameSchema.safeParse(name).success
                 }>
-                {register.isPending ? t.login.loggingIn : t.login.submit}
+                <m.span key={String(register.isPending)} {...reveal}>
+                  {register.isPending ? t.login.loggingIn : t.login.submit}
+                </m.span>
               </button>
               {register.error && <p role="alert">{t.errors.loginFailed}</p>}
               <LanguageSelect
@@ -121,7 +131,7 @@ export default function Home() {
                 change={language => updateSettings({ ...settings, language })}
               />
             </form>
-          </div>
+          </m.div>
         )}
       </main>
     </>
@@ -166,16 +176,23 @@ function Board({
     )
   return (
     <>
-      <nav>
+      <m.nav layoutScroll {...reveal}>
         {list.map(({ id, label }) => (
           <button
             aria-current={id === tab ? 'page' : undefined}
             key={id}
             onClick={() => choose(id)}>
             {label}
+            {id === tab && (
+              <m.span
+                aria-hidden="true"
+                className="tab-indicator"
+                layoutId="active-queue"
+              />
+            )}
           </button>
         ))}
-      </nav>
+      </m.nav>
       <Queue
         key={tab}
         label={list.find(item => item.id === tab)?.label ?? tab}

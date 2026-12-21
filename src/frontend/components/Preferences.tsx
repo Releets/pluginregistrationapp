@@ -1,3 +1,4 @@
+import { reveal } from '@frontend/lib/motion'
 import {
   enableNotifications,
   notificationPermission,
@@ -5,6 +6,7 @@ import {
 import { languages, type Language } from '@shared/locale'
 import { nameSchema, type Settings } from '@shared/queue'
 import { ExternalLink } from 'lucide-react'
+import * as m from 'motion/react-m'
 import { useState } from 'react'
 import { Dialog } from './Dialog'
 
@@ -112,7 +114,11 @@ export function Preferences({
               onChange={e => void toggleNotifications(e.target.checked)}
             />
           </label>
-          <p id="notification-help" role="status">
+          <m.p
+            key={permission + String(dismissed)}
+            {...reveal}
+            id="notification-help"
+            role="status">
             {permission === 'denied'
               ? t.blocked
               : permission === 'unsupported'
@@ -120,7 +126,7 @@ export function Preferences({
                 : dismissed
                   ? t.dismissed
                   : t.notificationHint}
-          </p>
+          </m.p>
         </div>
         {(['hideLog', 'hideUptime'] as const).map(k => (
           <label key={k} className="line">
@@ -145,7 +151,9 @@ export function Preferences({
           type="submit"
           disabled={pending || !valid.success}
           className="primary">
-          {t.save}
+          <m.span key={draft.language} {...reveal}>
+            {t.save}
+          </m.span>
         </button>
         <a
           href="https://github.com/Releets/pluginregistrationapp/issues"
