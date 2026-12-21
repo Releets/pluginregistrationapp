@@ -1,4 +1,4 @@
-import { appRouter } from '@backend/api/router'
+import { appRouter, handleApi } from '@backend/api/router'
 import { expireBookings, tabs } from '@backend/endpoints/queue.endpoint'
 import { readServerConfig } from '@backend/loaders/config.loader'
 import db from '@database/database'
@@ -46,6 +46,29 @@ test('normalizes configured tabs, rejects unknown queues and malformed bookings'
     api.join({ ...booking, ...alice, privateKey: crypto.randomUUID() })
   )
   expect(snapshot(tab).queue).toHaveLength(0)
+})
+
+test('a rejected HTTP booking emits a single correlated error', async () => {
+  const response = await handleApi(
+    new Request('http://localhost/api/queue.join', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-correlation-id': correlationId,
+      },
+      body: JSON.stringify({
+        json: {
+          ...booking,
+          userId: crypto.randomUUID(),
+          privateKey: crypto.randomUUID(),
+        },
+      }),
+    })
+  )
+  expect(response.status).toBe(401)
+  expect(db.select().from(events).all()).toMatchObject([
+    { correlationId, errorCode: 'UNAUTHORIZED' },
+  ])
 })
 
 test('streams just the chosen queue, starts the clock at promotion, rejects replay and impersonation', async () => {

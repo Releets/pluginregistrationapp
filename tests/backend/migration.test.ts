@@ -80,6 +80,10 @@ test('fails closed on missing, unrelated, linked or malformed files and rolls ba
     [{ ...row, unknown: 1 }],
     [row],
     [{ ...row, entered: 1 }, row],
+    [
+      { ...row, entered: 1 },
+      { ...row, id: crypto.randomUUID(), estimated: Number.MAX_SAFE_INTEGER },
+    ],
   ]) {
     write('one', invalid)
     expect(() => migrateLegacy(tabs)).toThrow()

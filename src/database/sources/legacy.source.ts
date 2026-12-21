@@ -76,8 +76,9 @@ function load(file: string) {
       active.length > CAPACITY ||
       active.some(
         e =>
-          e.entered !== null &&
-          !Number.isFinite(new Date(e.entered + e.estimated * HOUR).valueOf())
+          !Number.isFinite(
+            new Date((e.entered ?? Date.now()) + e.estimated * HOUR).valueOf()
+          )
       ) ||
       active.some((e, i) => (i === 0) !== (e.entered !== null))
     )

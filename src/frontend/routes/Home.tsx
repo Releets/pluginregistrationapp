@@ -63,7 +63,10 @@ export default function Home() {
             <Board
               identity={identity}
               settings={settings}
-              login={() => setIdentity(undefined)}
+              login={() => {
+                localStorage.removeItem('userIdentity')
+                setIdentity(undefined)
+              }}
             />
             {open && (
               <Preferences

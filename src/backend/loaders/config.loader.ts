@@ -14,7 +14,8 @@ export function readServerConfig(filePath = activeFilePath) {
   return (activeConfig ??= load(activeFilePath))
 }
 async function load(filePath: string): Promise<ServerConfig> {
-  if (!(await Bun.file(filePath).exists())) await initServerConfig()
+  if (filePath === activeFilePath && !(await file(filePath).exists()))
+    await initServerConfig()
   return configSchema.parse(Bun.YAML.parse(await file(filePath).text()))
 }
 

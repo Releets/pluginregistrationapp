@@ -37,7 +37,7 @@ Keep the data directory outside the build output. Startup runs Drizzle migration
 
 1. Set `DATA_DIR` to the existing application data directory on the deployment host. Ensure UID 1000 can read the files and write the directory. Keep SQLite on local storage. Do not run the importer on a live network share.
 2. Carry over `GODMODE`. For migration, set `TABS` to cover **every** queue file, including archived queues. A label maps to its trimmed, lowercased filename plus `.json`. The directory must contain exactly those JSON files, `auth.json` and `uptime.json`. Keep unrelated JSON outside this directory. Use an empty target database. Once the environment is configured, run `docker compose build` for a local image or set `APP_IMAGE` and run `docker compose pull app` for a published image.
-3. Run the command below with the old app stopped. Confirm its per-file counts against the backup.
+3. Run the command below with the old app stopped. Confirm its per-file counts against the backup **before starting the new app**. On first start, the app records a heartbeat, prunes samples older than 30 days and expires overdue bookings.
 
 ```sh
 docker compose run --rm app bun index.js --migrate-legacy

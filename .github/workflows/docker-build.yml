@@ -21,5 +21,5 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ vars.DOCKER_USERNAME }}/pluginregistrationapp:latest
             ${{ vars.DOCKER_USERNAME }}/pluginregistrationapp:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}/pluginregistrationapp:latest', vars.DOCKER_USERNAME) || '' }}

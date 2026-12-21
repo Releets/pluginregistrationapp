@@ -35,7 +35,7 @@ export const trpcRouter = t.router
 /**
  * Base procedure used by every service route.
  * It starts an analytics event before each resolver, injects it into context,
- * and finalizes it after the resolver completes.
+ * and finalizes it on success. The HTTP adapter logs failures once.
  * Service code should enrich `ctx.event` instead of calling `console.log` so
  * logs keep correlation IDs, timing, retention, and persistence.
  */
@@ -55,8 +55,7 @@ export const baseProcedure = t.procedure.use(
       },
     })
 
-    if (!result.ok) event.errorCode = result.error.code
-    await finalizeEvent(event)
+    if (result.ok) await finalizeEvent(event)
     return result
   }
 )
