@@ -7,10 +7,13 @@ import path from 'node:path'
 const exampleFilePath = path.join(process.cwd(), 'config/config.example.yaml')
 const activeFilePath = path.join(config.configPath, 'config.yaml')
 
-/** Reads the active app config, creating it from the example when missing. */
-export async function readServerConfig(
-  filePath: string = activeFilePath
-): Promise<ServerConfig> {
+// Share one validated configuration between request logging and the scheduled pruner.
+let activeConfig: Promise<ServerConfig> | undefined
+export function readServerConfig(filePath = activeFilePath) {
+  if (filePath !== activeFilePath) return load(filePath)
+  return (activeConfig ??= load(activeFilePath))
+}
+async function load(filePath: string): Promise<ServerConfig> {
   if (!(await Bun.file(filePath).exists())) await initServerConfig()
   return configSchema.parse(Bun.YAML.parse(await file(filePath).text()))
 }

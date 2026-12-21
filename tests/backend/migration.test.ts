@@ -66,7 +66,7 @@ test('retains credentials, exact history, active state and raw uptime, resumes c
 
 test('fails closed on missing, unrelated, linked or malformed files and rolls back invalid live queues', () => {
   unlinkSync(file('two'))
-  expect(() => migrateLegacy(tabs)).toThrow()
+  expect(() => migrateLegacy(tabs)).toThrow('two.json')
   symlinkSync(file('one'), file('two'))
   expect(() => migrateLegacy(tabs)).toThrow()
   unlinkSync(file('two'))

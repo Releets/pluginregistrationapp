@@ -21,22 +21,29 @@ export function Uptime({ t }: { t: Language }) {
         <Activity />
         {t.uptimeDisplay.percentLine(data.percentage)}
       </h2>
-      <div className="timeline">
+      <div
+        className="timeline"
+        role="radiogroup"
+        aria-label={t.uptimeDisplay.percentLine(data.percentage)}>
         {data.days.map(({ date, actual, expected }) => {
           const text =
             date +
             ' · ' +
             t.uptimeDisplay.percentLine((actual / expected) * 100)
           return (
-            <button
-              type="button"
+            <label
               key={date}
-              aria-label={text}
               className={
                 actual === 0 ? 'down' : actual === expected ? 'up' : 'partial'
               }>
+              <input
+                type="radio"
+                name="uptime-day"
+                aria-label={text}
+                defaultChecked={date === data.days.at(-1)?.date}
+              />
               <span>{text}</span>
-            </button>
+            </label>
           )
         })}
       </div>

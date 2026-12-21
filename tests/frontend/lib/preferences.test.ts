@@ -17,7 +17,7 @@ test('keeps legacy browser identity, settings and URL-first tab selection', () =
     },
   })
   const identity = {
-    name: 'Mira',
+    name: 'Longer name',
     userId: crypto.randomUUID(),
     privateKey: crypto.randomUUID(),
   }

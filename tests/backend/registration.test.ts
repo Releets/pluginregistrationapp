@@ -2,7 +2,7 @@ import { appRouter } from '@backend/api/router'
 import { expireBookings, tabs } from '@backend/endpoints/queue.endpoint'
 import { readServerConfig } from '@backend/loaders/config.loader'
 import db from '@database/database'
-import { entries, heartbeats } from '@database/models'
+import { entries, events, heartbeats } from '@database/models'
 import { snapshot } from '@database/sources/queue.source'
 import { heartbeat, uptime } from '@database/sources/uptime.source'
 import { HOUR, parseTabs } from '@shared/queue'
@@ -13,15 +13,17 @@ import { checkDatabase } from '../setup'
 
 checkDatabase(db.$client.filename)
 
+const correlationId = crypto.randomUUID()
 const api = appRouter.createCaller({
   clientId: 'integration',
-  correlationId: crypto.randomUUID(),
+  correlationId,
 }).queue
 const tab = 'one'
 const booking = { tab, name: 'Ada', estimated: 2 }
 await readServerConfig()
 beforeEach(() => {
   db.delete(entries).run()
+  db.delete(events).run()
 })
 
 test('normalizes configured tabs, rejects unknown queues and malformed bookings', async () => {
@@ -34,7 +36,6 @@ test('normalizes configured tabs, rejects unknown queues and malformed bookings'
   for (const overrides of [
     { tab: 'three' },
     { name: '  ' },
-    { name: '123456789' },
     { estimated: 0 },
     { estimated: 9 },
     { estimated: 1.5 },
@@ -100,13 +101,13 @@ test('enforces capacity and handles waiting departures, admin removal and expiry
     ticket: third.ticket,
     godmodePw: process.env.GODMODE,
   })
-  expireBookings()
+  await expireBookings()
   expect(snapshot(tab).queue.slice(0, 2)).toEqual([holder, second])
   db.update(entries)
     .set({ entered: Date.now() - 2 * HOUR })
     .where(eq(entries.ticket, holder.ticket))
     .run()
-  expireBookings()
+  await expireBookings()
   expect(snapshot(tab).queue[0]?.ticket).toBe(second.ticket)
   for (const item of snapshot(tab).queue)
     await api.leave({
@@ -123,6 +124,18 @@ test('enforces capacity and handles waiting departures, admin removal and expiry
   expect(snapshot(tab).history).toHaveLength(5)
   expect(snapshot(tab).history[0]?.ticket).toBe(last.ticket)
   expect(tabs.length).toBe(2)
+  const activity = db.select().from(events).all()
+  const actions = activity.map(e => e.customDimensions?.action)
+  for (const action of ['joined', 'expired', 'left', 'removed'])
+    expect(actions).toContain(action)
+  expect(
+    activity.find(e => e.eventName === 'queue.expire')?.customDimensions
+  ).toEqual({ tab, ticket: holder.ticket, action: 'expired' })
+  expect(
+    activity.find(e => e.customDimensions?.action === 'joined')?.correlationId
+  ).toBe(correlationId)
+  expect(JSON.stringify(activity)).not.toContain(extra.privateKey)
+  expect(JSON.stringify(activity)).not.toContain(process.env.GODMODE ?? '')
 })
 
 test('counts hourly UTC slots once, trims today before first log and prunes only expired samples', async () => {
@@ -143,4 +156,23 @@ test('counts hourly UTC slots once, trims today before first log and prunes only
   expect(days.at(-2)).toEqual({ date: '2026-04-03', actual: 1, expected: 24 })
   expect(percentage).toBeCloseTo(300 / (29 * 24 + 3))
   expect((await api.uptime()).days.length).toBe(30)
+})
+
+test('bookings accept names saved by legacy settings even when event storage fails', async () => {
+  // Reject event inserts without affecting the booking tables.
+  db.$client.run(
+    "CREATE TEMP TRIGGER offline BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT,'offline'); END;"
+  )
+  try {
+    for (const name of ['X', 'Longer name']) {
+      const identity = await api.register()
+      await api.join({ ...booking, ...identity, name })
+    }
+    expect(snapshot(tab).queue.map(e => e.username)).toEqual([
+      'X',
+      'Longer name',
+    ])
+  } finally {
+    db.$client.run('DROP TRIGGER offline')
+  }
 })

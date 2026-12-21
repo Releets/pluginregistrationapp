@@ -230,7 +230,7 @@ label {
   font-size: 0.92rem;
   font-weight: 700;
 }
-input:not([type='checkbox']),
+input:not([type='checkbox'], [type='radio']),
 select {
   padding: 10px 12px;
   border: 1px solid #bfc9dc;
@@ -241,7 +241,7 @@ select {
   font-size: 1rem;
   min-height: 46px;
 }
-input:not([type='checkbox']) {
+input:not([type='checkbox'], [type='radio']) {
   cursor: text;
 }
 input[type='checkbox'] {
@@ -346,13 +346,21 @@ li time span {
   display: flex;
   margin: 18px -2px 9px;
 }
-.timeline button {
+.timeline label {
   height: 30px;
   background: #27b28c;
   flex: 1;
   border: 2px solid white;
   border-radius: 6px;
   position: relative;
+}
+.timeline input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }
 .timeline .down {
   background: #db5060;
@@ -374,16 +382,16 @@ li time span {
   visibility: hidden;
   z-index: 1;
 }
-.timeline button:nth-child(-n + 10) span {
+.timeline label:nth-child(-n + 10) span {
   left: 0;
   translate: 0;
 }
-.timeline button:nth-last-child(-n + 10) span {
+.timeline label:nth-last-child(-n + 10) span {
   left: auto;
   right: 0;
   translate: 0;
 }
-.timeline button:is(:hover, :focus) span {
+.timeline label:is(:hover, :focus-within) span {
   visibility: visible;
 }
 dialog {
@@ -531,7 +539,7 @@ p[role='alert'] button {
   .login form {
     padding: 25px;
   }
-  .timeline button {
+  .timeline label {
     border-width: 1px;
   }
 }
@@ -558,7 +566,7 @@ p[role='alert'] button {
     transform-origin: bottom right;
     scale: 1.2;
   }
-  .timeline button:nth-child(n + 11):nth-child(-n + 20) span {
+  .timeline label:nth-child(n + 11):nth-child(-n + 20) span {
     font-size: 0.7rem;
   }
 }

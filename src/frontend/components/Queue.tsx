@@ -53,7 +53,12 @@ export function Queue({ tab, identity, settings, login }: Props) {
       </p>
     )
   if (!stream.data || stream.status !== 'pending')
-    return <p role="status">{t.loading}</p>
+    return (
+      <p role="status">
+        <span className="loading loading-spinner" aria-hidden="true" />{' '}
+        {t.loading}
+      </p>
+    )
   const { queue, history } = stream.data
   const [holder, ...waiting] = queue
   const mine = queue.find(e => e.userId === identity.userId)
@@ -113,21 +118,14 @@ export function Queue({ tab, identity, settings, login }: Props) {
           }}
         />
       </section>
-      {invalid && <p role="alert">{t.invalid}</p>}
+      {invalid && <p role="alert">{t.nameRequired}</p>}
       {error && (
-        <p role="alert">
-          {error.data?.code === 'UNAUTHORIZED' ? (
-            <>
-              {t.stale} <button onClick={login}>{t.login.submit}</button>
-            </>
-          ) : error.data?.code === 'FORBIDDEN' ? (
-            t.noAccess
-          ) : join.error ? (
-            t.alerts.addToQueueFailed
-          ) : (
-            t.alerts.removeFromQueueFailed
-          )}
-        </p>
+        <BookingError
+          t={t}
+          code={error.data?.code}
+          joining={join.isError}
+          login={login}
+        />
       )}
       <div className="lists">
         <section>
@@ -332,4 +330,27 @@ function Availability({
       )}
     </div>
   )
+}
+
+function BookingError({
+  t,
+  code,
+  joining,
+  login,
+}: {
+  t: Language
+  code?: string
+  joining: boolean
+  login: () => void
+}) {
+  if (code === 'UNAUTHORIZED')
+    return (
+      <p role="alert">
+        {t.stale} <button onClick={login}>{t.login.submit}</button>
+      </p>
+    )
+  const message = joining
+    ? t.alerts.addToQueueFailed
+    : t.alerts.removeFromQueueFailed
+  return <p role="alert">{code === 'FORBIDDEN' ? t.noAccess : message}</p>
 }

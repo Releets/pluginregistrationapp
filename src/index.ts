@@ -21,7 +21,7 @@ if (process.argv.includes('--migrate-legacy')) {
   const bootEvent = startEvent({ eventName: EVENT_NAMES.BOOT })
   await startPruneService()
   heartbeat()
-  expireBookings()
+  await expireBookings()
   setInterval(heartbeat, HOUR)
   setInterval(expireBookings, 60_000)
   const server = Bun.serve(serverConfig)

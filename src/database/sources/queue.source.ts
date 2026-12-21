@@ -55,12 +55,13 @@ export function join({
   name,
   estimated,
 }: Identity & { tab: string; estimated: number }) {
-  db.transaction(
+  return db.transaction(
     tx => {
       const queue = pending(tab)
       if (queue.length >= CAPACITY || queue.some(e => e.userId === userId))
         throw new TRPCError({ code: 'CONFLICT' })
-      tx.insert(entries)
+      return tx
+        .insert(entries)
         .values({
           tab,
           userId,
@@ -68,7 +69,8 @@ export function join({
           estimated,
           entered: queue.length ? null : Date.now(),
         })
-        .run()
+        .returning({ ticket: entries.ticket })
+        .get().ticket
     },
     { behavior: 'immediate' }
   )
@@ -105,7 +107,7 @@ export function expire(tab: string) {
     holder.entered === null ||
     holder.entered + holder.estimated * HOUR > Date.now()
   )
-    return false
+    return
   leave(tab, holder.ticket)
-  return true
+  return holder.ticket
 }

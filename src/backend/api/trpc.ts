@@ -43,6 +43,7 @@ export const baseProcedure = t.procedure.use(
   async ({ ctx, type, path, next }) => {
     const event = startEvent({
       eventName: [EVENT_NAMES.API, type, path].join('.'),
+      correlationId: ctx.correlationId,
       clientId: ctx.clientId,
       userId: ctx.userId,
     })
@@ -54,7 +55,8 @@ export const baseProcedure = t.procedure.use(
       },
     })
 
-    finalizeEvent(event)
+    if (!result.ok) event.errorCode = result.error.code
+    await finalizeEvent(event)
     return result
   }
 )

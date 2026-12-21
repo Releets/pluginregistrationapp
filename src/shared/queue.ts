@@ -2,7 +2,9 @@ import * as z from 'zod'
 
 export const HOUR = 3_600_000
 export const CAPACITY = 5
-export const nameSchema = z.string().trim().min(2).max(8)
+// Legacy settings allowed names outside the registration form limits.
+export const nameSchema = z.string().trim().min(1)
+export const loginNameSchema = nameSchema.min(2).max(8)
 export const credentialsSchema = z.object({
   userId: z.uuid(),
   privateKey: z.uuid(),

@@ -14,6 +14,7 @@ export const language: Language = {
   duration: 'Hvor lang tid trenger du?',
   loading: 'Kobler til…',
   retry: 'Prøv igjen',
+  nameRequired: 'Skriv inn navnet ditt i innstillingene.',
   invalid: 'Bruk 2–8 tegn i navnet ditt.',
   loginIntro: 'Velg et navn teamet ditt kjenner igjen.',
   remove: 'Fjern',

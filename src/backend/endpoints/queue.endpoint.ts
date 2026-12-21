@@ -1,4 +1,5 @@
 import { baseProcedure, trpcRouter } from '@backend/api/trpc'
+import { finalizeEvent } from '@backend/logging/event.logger'
 import {
   authorized,
   expire,
@@ -8,6 +9,7 @@ import {
   snapshot,
 } from '@database/sources/queue.source'
 import { uptime } from '@database/sources/uptime.source'
+import { startEvent, type WideEvent } from '@shared/lib/event'
 import {
   credentialsSchema,
   nameSchema,
@@ -32,8 +34,25 @@ const authenticated = baseProcedure
     return next()
   })
 
-export function expireBookings() {
-  for (const { id } of tabs) if (expire(id)) changes.emit('tab:' + id)
+function changed(
+  event: WideEvent,
+  tab: string,
+  ticket: number,
+  action: 'joined' | 'left' | 'removed' | 'expired'
+) {
+  event.customDimensions = { tab, ticket, action }
+  event.message = `Ticket ${ticket} ${action} in ${tab}`
+  changes.emit('tab:' + tab)
+}
+
+export async function expireBookings() {
+  for (const { id } of tabs) {
+    const ticket = expire(id)
+    if (ticket === undefined) continue
+    const event = startEvent({ eventName: 'queue.expire' })
+    changed(event, id, ticket, 'expired')
+    await finalizeEvent(event)
+  }
 }
 
 export const queueRouter = trpcRouter({
@@ -59,9 +78,9 @@ export const queueRouter = trpcRouter({
         estimated: z.int().min(1).max(8),
       })
     )
-    .mutation(({ input }) => {
-      join(input)
-      changes.emit('tab:' + input.tab)
+    .mutation(({ input, ctx }) => {
+      const ticket = join(input)
+      changed(ctx.event, input.tab, ticket, 'joined')
     }),
   leave: authenticated
     .input(
@@ -71,10 +90,10 @@ export const queueRouter = trpcRouter({
         godmodePw: passwordSchema.optional(),
       })
     )
-    .mutation(({ input }) => {
+    .mutation(({ input, ctx }) => {
       const admin =
         process.env.GODMODE && input.godmodePw === process.env.GODMODE
       leave(input.tab, input.ticket, admin ? undefined : input.userId)
-      changes.emit('tab:' + input.tab)
+      changed(ctx.event, input.tab, input.ticket, admin ? 'removed' : 'left')
     }),
 })

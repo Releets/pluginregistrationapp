@@ -143,13 +143,14 @@ export function migrateLegacy(tabs: { id: string }[]) {
       .all()
       .map(r => [r.file, r.digest])
   )
-  if (
-    allowed.size !== expected.length ||
-    files.some(f => !allowed.has(f)) ||
-    expected.some(f => !present.has(f) && !receipts.has(f))
-  )
+  if (allowed.size !== expected.length)
+    throw new Error('Reserved legacy tab names: auth, uptime')
+  const unexpected = files.filter(f => !allowed.has(f))
+  const missing = expected.filter(f => !present.has(f) && !receipts.has(f))
+  if (missing.length || unexpected.length)
     throw new Error(
-      'Legacy JSON files must match auth, uptime and TABS exactly'
+      'Check TABS against legacy files ' +
+        JSON.stringify({ missing, unexpected })
     )
   const batches = files.map(load)
   db.transaction(

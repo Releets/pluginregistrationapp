@@ -35,8 +35,12 @@ export async function finalizeEvent(
   if (event.errorCode) upgradeLogLevel(event, 'error')
 
   consoleLog(event)
-  if (persist && (await shouldPersistLogEvent(event))) {
-    return await storeEvent(event)
+  if (!persist) return
+  try {
+    if (await shouldPersistLogEvent(event)) return await storeEvent(event)
+  } catch {
+    // Telemetry failures must not fail a committed booking or disclose query parameters.
+    process.stderr.write('Could not persist application event\n')
   }
 }
 

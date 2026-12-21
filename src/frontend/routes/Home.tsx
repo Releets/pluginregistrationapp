@@ -10,7 +10,7 @@ import {
 } from '@frontend/lib/preferences'
 import { useTRPC } from '@frontend/lib/trpc'
 import { languages } from '@shared/locale'
-import { nameSchema, type Identity, type Settings } from '@shared/queue'
+import { loginNameSchema, type Identity, type Settings } from '@shared/queue'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, PlugZap, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -86,7 +86,7 @@ export default function Home() {
             <form
               onSubmit={e => {
                 e.preventDefault()
-                const valid = nameSchema.safeParse(name)
+                const valid = loginNameSchema.safeParse(name)
                 if (valid.success)
                   register.mutate(undefined, {
                     onSuccess: keys =>
@@ -106,14 +106,14 @@ export default function Home() {
                   onChange={e => rename(e.target.value)}
                 />
               </label>
-              {name && !nameSchema.safeParse(name).success && (
+              {name && !loginNameSchema.safeParse(name).success && (
                 <p role="alert">{t.invalid}</p>
               )}
               <button
                 type="submit"
                 className="primary"
                 disabled={
-                  register.isPending || !nameSchema.safeParse(name).success
+                  register.isPending || !loginNameSchema.safeParse(name).success
                 }>
                 {register.isPending ? t.login.loggingIn : t.login.submit}
                 <ArrowRight size={18} />
@@ -160,7 +160,13 @@ function Board({
         <button onClick={() => tabs.refetch()}>{t.retry}</button>
       </p>
     )
-  if (!tab) return <p role="status">{t.loading}</p>
+  if (!tab)
+    return (
+      <p role="status">
+        <span className="loading loading-spinner" aria-hidden="true" />{' '}
+        {t.loading}
+      </p>
+    )
   return (
     <>
       <nav>

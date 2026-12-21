@@ -35,10 +35,10 @@ describe('trpc module', () => {
 })
 
 describe('createAppTrpcClient', () => {
-  test('returns a typed client with health.check', async () => {
+  test('returns a typed client with queue.tabs', async () => {
     const { createAppTrpcClient } = await import('@frontend/lib/trpc')
     const client = createAppTrpcClient()
-    expect(typeof client.health.check.query).toBe('function')
+    expect(typeof client.queue.tabs.query).toBe('function')
   })
 
   test('httpBatchLink uses getHeaders when calling the API', async () => {
@@ -49,8 +49,8 @@ describe('createAppTrpcClient', () => {
     try {
       const { createAppTrpcClient } = await import('@frontend/lib/trpc')
       const client = createAppTrpcClient()
-      const healthResult = await client.health.check.query()
-      expect(healthResult).toBe(true)
+      const tabs = await client.queue.tabs.query()
+      expect(tabs.map(t => t.id)).toEqual(['one', 'two'])
     } finally {
       globalThis.fetch = prevFetch
     }

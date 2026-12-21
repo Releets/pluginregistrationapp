@@ -14,6 +14,7 @@ export const language: Language = {
   duration: 'Hoeveel tijd heb je nodig?',
   loading: 'Verbinden…',
   retry: 'Opnieuw proberen',
+  nameRequired: 'Vul je naam in bij de instellingen.',
   invalid: 'Gebruik 2–8 tekens voor je naam.',
   loginIntro: 'Kies een naam die je team herkent.',
   remove: 'Verwijderen',

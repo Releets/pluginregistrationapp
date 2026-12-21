@@ -53,12 +53,11 @@ export function Preferences({
           {t.nav.username}
           <input
             required
-            maxLength={8}
             value={username}
             onChange={e => rename(e.target.value)}
           />
         </label>
-        {!valid.success && <p role="alert">{t.invalid}</p>}
+        {!valid.success && <p role="alert">{t.nameRequired}</p>}
         <LanguageSelect
           t={t}
           change={language => set({ ...draft, language })}

@@ -12,6 +12,7 @@ export const language = {
   duration: 'How long do you need?',
   loading: 'Connecting…',
   retry: 'Try again',
+  nameRequired: 'Enter your name in settings.',
   invalid: 'Use 2–8 characters for your name.',
   loginIntro: 'Choose a name your team will recognize.',
   remove: 'Remove',

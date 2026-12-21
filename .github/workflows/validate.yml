@@ -32,7 +32,7 @@ jobs:
           export TABS=Sample GODMODE="$(openssl rand -hex 24)"
           mkdir data
           echo '{}' > data/auth.json
-          echo '[]' > data/sample.json
+          echo '[{"id":"018f526a-d878-4c77-8738-d87cabc9391a","username":"Fixture","estimated":2,"entered":1000,"exited":2000}]' > data/sample.json
           echo '[]' > data/uptime.json
           sudo chown -R 1000:1000 data
           docker compose build
@@ -41,4 +41,11 @@ jobs:
           test -z "$(find data -name '*.json' -print -quit)"
           docker compose up --wait --wait-timeout 90
           curl --fail http://localhost:5173/
+          curl --fail http://localhost:5173/api/queue.tabs | grep -q Sample
+          docker compose exec -T app bun -e '
+            import { Database } from "bun:sqlite"
+            const db = new Database("data/database/sqlite.db", { readonly: true })
+            const row = db.query("SELECT * FROM entries").get()
+            if (row.tab !== "sample" || row.username !== "Fixture" || row.exited !== 2000) process.exit(1)
+          '
           docker compose down
