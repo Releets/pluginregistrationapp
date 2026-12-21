@@ -1,7 +1,5 @@
-import { Cable } from '@frontend/components/Cable'
 import { LanguageSelect, Preferences } from '@frontend/components/Preferences'
 import { Queue } from '@frontend/components/Queue'
-import { Uptime } from '@frontend/components/Uptime'
 import {
   preferredTab,
   readIdentity,
@@ -12,7 +10,7 @@ import { useTRPC } from '@frontend/lib/trpc'
 import { languages } from '@shared/locale'
 import { loginNameSchema, type Identity, type Settings } from '@shared/queue'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowRight, PlugZap, Settings2 } from 'lucide-react'
+import { PlugZap, Settings2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export default function Home() {
@@ -83,9 +81,6 @@ export default function Home() {
           </>
         ) : (
           <div className="login">
-            <div className="art">
-              <Cable />
-            </div>
             <form
               onSubmit={e => {
                 e.preventDefault()
@@ -119,7 +114,6 @@ export default function Home() {
                   register.isPending || !loginNameSchema.safeParse(name).success
                 }>
                 {register.isPending ? t.login.loggingIn : t.login.submit}
-                <ArrowRight size={18} />
               </button>
               {register.error && <p role="alert">{t.errors.loginFailed}</p>}
               <LanguageSelect
@@ -184,12 +178,12 @@ function Board({
       </nav>
       <Queue
         key={tab}
+        label={list.find(item => item.id === tab)?.label ?? tab}
         tab={tab}
         identity={identity}
         settings={settings}
         login={login}
       />
-      {!settings.hideUptime && <Uptime t={t} />}
     </>
   )
 }

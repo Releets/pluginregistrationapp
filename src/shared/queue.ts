@@ -19,6 +19,7 @@ export const passwordSchema = z.string()
 export const settingsSchema = z.object({
   language: z.enum(['en', 'nb', 'nl']).catch('en'),
   audioMode: z.enum(['normal', 'tobias']).catch('tobias'),
+  notifications: z.boolean().catch(false),
   hideLog: z.boolean().catch(false),
   hideUptime: z.boolean().catch(true),
   godmodePw: passwordSchema.catch(''),

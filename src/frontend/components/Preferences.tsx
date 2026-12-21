@@ -1,3 +1,7 @@
+import {
+  enableNotifications,
+  notificationPermission,
+} from '@frontend/lib/notifications'
 import { languages, type Language } from '@shared/locale'
 import { nameSchema, type Settings } from '@shared/queue'
 import { ExternalLink } from 'lucide-react'
@@ -38,7 +42,25 @@ export function Preferences({
   save: (name: string, settings: Settings) => void
   close: () => void
 }) {
-  const [draft, set] = useState(settings)
+  const [permission, setPermission] = useState(notificationPermission)
+  const [pending, setPending] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const [draft, set] = useState(() => ({
+    ...settings,
+    notifications: settings.notifications && permission === 'granted',
+  }))
+  async function toggleNotifications(checked: boolean) {
+    if (!checked) {
+      set(prev => ({ ...prev, notifications: false }))
+      return
+    }
+    setPending(true)
+    const result = await enableNotifications()
+    setPermission(result)
+    setDismissed(result === 'default')
+    set(prev => ({ ...prev, notifications: result === 'granted' }))
+    setPending(false)
+  }
   const [username, rename] = useState(() => name)
   const t = languages[draft.language]
   const valid = nameSchema.safeParse(username)
@@ -47,7 +69,7 @@ export function Preferences({
       <form
         onSubmit={event => {
           event.preventDefault()
-          if (valid.success) save(valid.data, draft)
+          if (!pending && valid.success) save(valid.data, draft)
         }}>
         <label>
           {t.nav.username}
@@ -75,6 +97,31 @@ export function Preferences({
             }
           />
         </label>
+        <div>
+          <label className="line">
+            {t.notifications}
+            <input
+              type="checkbox"
+              aria-describedby="notification-help"
+              disabled={
+                pending ||
+                permission === 'denied' ||
+                permission === 'unsupported'
+              }
+              checked={draft.notifications}
+              onChange={e => void toggleNotifications(e.target.checked)}
+            />
+          </label>
+          <p id="notification-help" role="status">
+            {permission === 'denied'
+              ? t.blocked
+              : permission === 'unsupported'
+                ? t.unsupported
+                : dismissed
+                  ? t.dismissed
+                  : t.notificationHint}
+          </p>
+        </div>
         {(['hideLog', 'hideUptime'] as const).map(k => (
           <label key={k} className="line">
             {t.nav[k]}
@@ -94,7 +141,10 @@ export function Preferences({
             onChange={e => set({ ...draft, godmodePw: e.target.value })}
           />
         </label>
-        <button type="submit" disabled={!valid.success} className="primary">
+        <button
+          type="submit"
+          disabled={pending || !valid.success}
+          className="primary">
           {t.save}
         </button>
         <a

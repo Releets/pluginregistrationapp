@@ -10,25 +10,20 @@ import {
 } from '@shared/queue'
 import { useMutation } from '@tanstack/react-query'
 import { useSubscription } from '@trpc/tanstack-react-query'
-import {
-  ArrowRight,
-  Clock3,
-  History,
-  ListOrdered,
-  UserRoundMinus,
-} from 'lucide-react'
+import { ChevronDown, Clock3, UserRoundMinus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Cable } from './Cable'
 import { Dialog } from './Dialog'
+import { Uptime } from './Uptime'
 
 type Props = {
   tab: string
+  label: string
   identity: Identity
   settings: Settings
   login: () => void
 }
 
-export function Queue({ tab, identity, settings, login }: Props) {
+export function Queue({ tab, label, identity, settings, login }: Props) {
   const t = languages[settings.language]
   const { time, date } = useMemo(
     () => formatters(settings.language),
@@ -48,15 +43,16 @@ export function Queue({ tab, identity, settings, login }: Props) {
     // A reconnect clears cached data. Only a server snapshot can change the holder.
     if (!latest) return
     const current = latest.queue[0]
-    if (previous.current?.ticket !== leaving)
+    if (previous.current && previous.current.ticket !== leaving)
       notify(
-        previous.current?.userId,
+        previous.current.userId,
         current?.userId,
         identity.userId,
-        settings.audioMode
+        settings,
+        label
       )
     previous.current = current
-  }, [latest, leaving, identity.userId, settings.audioMode])
+  }, [latest, leaving, identity.userId, settings, label])
   if (stream.status === 'error' || stream.error)
     return (
       <p role="alert">
@@ -106,21 +102,6 @@ export function Queue({ tab, identity, settings, login }: Props) {
           choose={choose}
           time={time}
         />
-        <Cable />
-        <BookingActions
-          t={t}
-          position={mine ? queue.indexOf(mine) : -1}
-          count={queue.length}
-          busy={busy}
-          invalid={invalid}
-          onLeave={() => {
-            if (mine) choose(mine.ticket)
-          }}
-          onJoin={estimated => {
-            leave.reset()
-            join.mutate({ ...identity, tab, estimated })
-          }}
-        />
       </section>
       {invalid && <p role="alert">{t.nameRequired}</p>}
       {error && (
@@ -131,58 +112,57 @@ export function Queue({ tab, identity, settings, login }: Props) {
           login={login}
         />
       )}
-      <div className="lists">
-        <section>
-          <h2>
-            <ListOrdered />
-            {t.waiting}
-            <span className="count">{waiting.length}</span>
-          </h2>
-          {waiting.length === 0 && <p>{t.empty}</p>}
-          <ol>
-            {waiting.map((item, i) => (
-              <li key={item.ticket}>
-                <span className="place">{i + 1}</span>
-                <button
-                  disabled={busy || !canRemove(item.userId)}
-                  onClick={() => choose(item.ticket)}>
-                  {item.username}
-                  {item === mine && <small>{t.you}</small>}
-                  {canRemove(item.userId) && (
-                    <UserRoundMinus size={16} aria-label={t.remove} />
-                  )}
-                </button>
-                <span className="duration">
-                  <Clock3 size={15} />
-                  {t.queueDisplay.hourEstimate(item.estimated)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-        {!settings.hideLog && (
+      <div className="board">
+        {holder && (
           <section>
             <h2>
-              <History />
-              {t.history.title}
+              {t.waiting}
+              <span className="count">{waiting.length}</span>
             </h2>
-            {history.length === 0 && <p>{t.emptyHistory}</p>}
-            <ul>
-              {history.map(
-                ({ ticket, username, exited }) =>
-                  exited !== null && (
-                    <li key={ticket}>
-                      {username}
-                      <time dateTime={new Date(exited).toISOString()}>
-                        {date.format(exited)} <span>·</span>{' '}
-                        {time.format(exited)}
-                      </time>
-                    </li>
-                  )
-              )}
-            </ul>
+            {waiting.length === 0 && <p>{t.empty}</p>}
+            <ol>
+              {waiting.map((item, i) => (
+                <li key={item.ticket}>
+                  <span className="place">{i + 1}</span>
+                  <button
+                    disabled={busy || !canRemove(item.userId)}
+                    onClick={() => choose(item.ticket)}>
+                    {item.username}
+                    {item === mine && <small>{t.you}</small>}
+                    {canRemove(item.userId) && (
+                      <UserRoundMinus size={16} aria-label={t.remove} />
+                    )}
+                  </button>
+                  <span className="duration">
+                    {t.queueDisplay.hourEstimate(item.estimated)}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </section>
         )}
+        <div className="controls">
+          <BookingActions
+            t={t}
+            position={mine ? queue.indexOf(mine) : -1}
+            count={queue.length}
+            busy={busy}
+            invalid={invalid}
+            onLeave={() => {
+              if (mine) choose(mine.ticket)
+            }}
+            onJoin={estimated => {
+              leave.reset()
+              join.mutate({ ...identity, tab, estimated })
+            }}
+          />
+        </div>
+        <QueueDetails
+          settings={settings}
+          history={history}
+          time={time}
+          date={date}
+        />
       </div>
       {modal && (
         <Dialog
@@ -205,6 +185,54 @@ export function Queue({ tab, identity, settings, login }: Props) {
         </Dialog>
       )}
     </>
+  )
+}
+
+function QueueDetails({
+  settings,
+  history,
+  time,
+  date,
+}: {
+  settings: Settings
+  history: { ticket: number; username: string; exited: number | null }[]
+  time: Intl.DateTimeFormat
+  date: Intl.DateTimeFormat
+}) {
+  const [open, setOpen] = useState(false)
+  if (settings.hideLog && settings.hideUptime) return null
+  const t = languages[settings.language]
+  return (
+    <details onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>
+        {settings.hideLog
+          ? t.uptime
+          : settings.hideUptime
+            ? t.history.title
+            : t.details}
+        <ChevronDown size={16} />
+      </summary>
+      {!settings.hideLog && (
+        <section>
+          {!settings.hideUptime && <h2>{t.history.title}</h2>}
+          {history.length === 0 && <p>{t.emptyHistory}</p>}
+          <ul>
+            {history.map(
+              ({ ticket, username, exited }) =>
+                exited !== null && (
+                  <li key={ticket}>
+                    {username}
+                    <time dateTime={new Date(exited).toISOString()}>
+                      {date.format(exited)} <span>·</span> {time.format(exited)}
+                    </time>
+                  </li>
+                )
+            )}
+          </ul>
+        </section>
+      )}
+      {open && !settings.hideUptime && <Uptime t={t} />}
+    </details>
   )
 }
 
@@ -264,7 +292,7 @@ function BookingActions({
   return (
     <div className="actions">
       <label>
-        {t.duration}
+        <span className="sr-only">{t.duration}</span>
         <select
           value={estimated}
           onChange={e => estimate(Number(e.target.value))}>
@@ -280,7 +308,6 @@ function BookingActions({
         disabled={busy || invalid}
         onClick={() => onJoin(estimated)}>
         {count ? t.queue.joinQueue : t.queue.takeOver}
-        <ArrowRight size={19} />
       </button>
     </div>
   )
@@ -306,33 +333,81 @@ function Availability({
   choose: (ticket: number) => void
   time: Intl.DateTimeFormat
 }) {
+  if (!holder) return <h1 className="vacant">{t.ready}</h1>
   return (
-    <div className="holder" aria-live="polite">
-      <span className={holder ? 'badge-busy' : 'badge-ready'}>
-        {holder ? t.busy : t.availability.available}
-      </span>
-      <h1>
-        {holder ? (
-          <button
-            disabled={!removable || busy}
-            onClick={() => choose(holder.ticket)}>
-            {holder.username}
-            {removable && <UserRoundMinus size={21} aria-label={t.remove} />}
-          </button>
-        ) : (
-          t.ready
-        )}
-      </h1>
-      {holder && holder.entered !== null && (
-        <p>
-          <Clock3 size={18} />
-          {t.queueDisplay.bookedUntil}{' '}
-          <strong>
-            {time.format(holder.entered + holder.estimated * HOUR)}
-          </strong>
-        </p>
+    <div className="holder">
+      <div aria-live="polite">
+        <p className="occupant">{t.busy}</p>
+        <h1>
+          {removable ? (
+            <button disabled={busy} onClick={() => choose(holder.ticket)}>
+              {holder.username}
+              <UserRoundMinus size={19} aria-label={t.remove} />
+            </button>
+          ) : (
+            holder.username
+          )}
+        </h1>
+      </div>
+      {holder.entered !== null && (
+        <FinishTime
+          start={holder.entered}
+          duration={holder.estimated * HOUR}
+          time={time}
+          t={t}
+        />
       )}
     </div>
+  )
+}
+
+function FinishTime({
+  start,
+  duration,
+  time,
+  t,
+}: {
+  start: number
+  duration: number
+  time: Intl.DateTimeFormat
+  t: Language
+}) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const refresh = () => setNow(Date.now())
+    const id = setInterval(refresh, 5000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  const end = start + duration
+  const remaining = Math.max(0, end - now)
+  const minutes = Math.floor(remaining / 60000)
+  const hours = Math.floor(minutes / 60)
+  return (
+    <>
+      <div className="finish">
+        <p>{t.queueDisplay.bookedUntil}</p>
+        <time dateTime={new Date(end).toISOString()}>{time.format(end)}</time>
+      </div>
+      <div className="remaining">
+        <div className="meter" aria-hidden="true">
+          <div
+            style={{ width: `${Math.min(100, (remaining / duration) * 100)}%` }}
+          />
+        </div>
+        <span>
+          <Clock3 size={15} />
+          {!remaining
+            ? t.ending
+            : !minutes
+              ? t.underMinute
+              : t.remaining(hours, minutes % 60)}
+        </span>
+      </div>
+    </>
   )
 }
 

@@ -13,6 +13,10 @@ For Docker, create the data directory and give the container's `bun` user (UID 1
 
 Open http://localhost:5173. New logins take 2–8 characters. Settings and bookings accept any nonblank name to preserve names saved by older browsers. Restart the app after editing the event retention policy.
 
+The dark queue view shows the seat holder, local finish time, time remaining and waiting list. Open the disclosure below the booking controls for history and optional uptime. Open settings from your name to change visibility, language or sound mode.
+
+Tobias mode is on by default. Browser notifications are optional. Enable them in settings, allow the browser prompt and save. Keep the selected queue open over HTTPS or localhost, including in a background tab. Alerts follow the queue sounds when you move into the seat or lose it. Leaving voluntarily is silent. The app does not send push alerts after the page closes.
+
 Use Bun 1.3.14 for local development.
 
 ```sh

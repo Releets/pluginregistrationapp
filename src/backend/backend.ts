@@ -12,6 +12,16 @@ export const serverConfig: Bun.Serve.Options<void> = {
     // Serve React
     '/*': index,
 
+    '/notifications.js': () =>
+      new Response(
+        `self.addEventListener('notificationclick', event => {
+        event.notification.close()
+        event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+          .then(windows => windows.find(client => client.url === event.notification.data)?.focus()))
+      })`,
+        { headers: { 'Content-Type': 'text/javascript' } }
+      ),
+
     // Handle tRPC requests
     [API_PATH + '/*']: handleApi,
   },
