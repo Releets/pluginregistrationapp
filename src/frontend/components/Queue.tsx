@@ -40,11 +40,14 @@ export function Queue({ tab, identity, settings, login }: Props) {
   const join = useMutation(trpc.queue.join.mutationOptions())
   const leave = useMutation(trpc.queue.leave.mutationOptions())
   const stream = useSubscription(trpc.queue.watch.subscriptionOptions({ tab }))
-  const current = stream.data?.queue[0]?.userId
+  const latest = stream.data
   useEffect(() => {
+    // A reconnect clears cached data. Only a server snapshot can change the holder.
+    if (!latest) return
+    const current = latest.queue[0]?.userId
     notify(previous.current, current, identity.userId, settings.audioMode)
     previous.current = current
-  }, [current, identity.userId, settings.audioMode])
+  }, [latest, identity.userId, settings.audioMode])
   if (stream.status === 'error' || stream.error)
     return (
       <p role="alert">

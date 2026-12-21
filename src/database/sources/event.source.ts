@@ -2,14 +2,9 @@ import db from '@database/database'
 import { addCustomDimension, type WideEvent } from '@shared/lib/event'
 import type { EventLogLevel } from '@shared/logging'
 import { and, eq, lt } from 'drizzle-orm'
-import { createInsertSchema } from 'drizzle-zod'
-import * as z from 'zod'
 import { events } from '../models/events'
 
 export type Event = typeof events.$inferSelect
-export const eventSchema = createInsertSchema(events).extend({
-  correlationId: z.guid(),
-})
 
 const MS_PER_DAY = 86_400_000 // 24 hours
 

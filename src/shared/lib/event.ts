@@ -1,7 +1,7 @@
 /**
  * Shared event helpers.
  * Use these from frontend/backend code to enrich structured events. Prefer
- * `event.message`, `addCustomDimension`, `addCustomDimensions`, and
+ * `event.message`, `addCustomDimension`, and
  * `setEventError` over direct `console.log` calls in app logic.
  */
 import type { events } from '@database/models'
@@ -9,7 +9,7 @@ import { randomUUID } from '@shared/lib/randomUUID'
 import { EVENT_LOG_LEVELS, type EventLogLevel } from '@shared/logging'
 import { TRPCError } from '@trpc/server'
 
-export type RequiredInitEvent = Required<
+type RequiredInitEvent = Required<
   Pick<typeof events.$inferInsert, 'eventName'>
 > &
   Partial<Omit<typeof events.$inferInsert, 'eventName'>>
@@ -49,17 +49,6 @@ export function setEventError(event: WideEvent, e: unknown) {
 
   event.logLevel = 'error'
   return event
-}
-
-/** Merges multiple custom dimensions into an event payload. */
-function addCustomDimensions(
-  event: WideEvent,
-  customDimensions: Record<string, unknown>
-) {
-  event.customDimensions = {
-    ...event.customDimensions,
-    ...customDimensions,
-  }
 }
 
 /** Adds or replaces one custom dimension on an event payload. */
@@ -110,33 +99,4 @@ export function upgradeLogLevel(
   if (EVENT_LOG_LEVELS.indexOf(event.logLevel) < EVENT_LOG_LEVELS.indexOf(to)) {
     event.logLevel = to
   }
-}
-
-/** Merges a client event into a server event while preserving widest time range. */
-export function mergeEvents(event1: WideEvent, event2: WideEvent) {
-  event1.eventName = event2.eventName
-  event1.correlationId = event2.correlationId
-
-  event1.appVersion = event2.appVersion ?? event1.appVersion
-  event1.serverDevice = event2.serverDevice ?? event1.serverDevice
-  event1.clientId = event2.clientId ?? event1.clientId
-  event1.userId = event2.userId ?? event1.userId
-  event1.message = event2.message ?? event1.message
-
-  upgradeLogLevel(event1, event2.logLevel)
-
-  event1.errorCode = event2.errorCode ?? event1.errorCode
-  event1.errorMessage = event2.errorMessage ?? event1.errorMessage
-  event1.errorType = event2.errorType ?? event1.errorType
-
-  const startMs = Math.min(event1.start.getTime(), event2.start.getTime())
-  const endMs = Math.max(event1.end?.getTime() ?? 0, event2.end?.getTime() ?? 0)
-
-  event1.start = new Date(startMs)
-  event1.end = endMs > startMs ? new Date(endMs) : undefined
-  event1.duration = event1.end ? endMs - startMs : undefined
-
-  addCustomDimensions(event1, event2.customDimensions ?? {})
-
-  return event1
 }

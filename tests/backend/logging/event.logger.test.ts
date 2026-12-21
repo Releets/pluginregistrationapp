@@ -112,7 +112,7 @@ describe('event.logger', () => {
 
     await logTRPCErrorEvent(
       new TRPCError({ code: 'BAD_REQUEST', message: 'broken input' }),
-      'event.logEvent',
+      'event.reportClientError',
       'mutation',
       {
         correlationId: 'corr-1',
@@ -127,7 +127,7 @@ describe('event.logger', () => {
       throw new Error('expected stored error event')
     }
 
-    expect(stored.eventName).toBe('api.mutation.event.logEvent.error')
+    expect(stored.eventName).toBe('api.mutation.event.reportClientError.error')
     expect(stored.errorCode).toBe('BAD_REQUEST')
     expect(stored.errorMessage).toBe('broken input')
     expect(stored.logLevel).toBe('error')

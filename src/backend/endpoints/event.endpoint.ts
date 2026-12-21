@@ -1,11 +1,13 @@
 import { baseProcedure, trpcRouter } from '@backend/api/trpc'
-import { eventSchema } from '@database/sources/event.source'
-import { mergeEvents } from '@shared/lib/event'
+import { EVENT_NAMES } from '@shared/constants'
+import * as z from 'zod'
 
 export const eventRouter = trpcRouter({
-  /** Merges client details into the server-created request event for persistence. */
-  logEvent: baseProcedure.input(eventSchema).mutation(({ ctx, input }) => {
-    ctx.event = mergeEvents(ctx.event, input)
-    return { success: true }
-  }),
+  reportClientError: baseProcedure
+    .input(z.enum(['error', 'unhandledrejection']))
+    .mutation(({ ctx, input }) => {
+      ctx.event.eventName = EVENT_NAMES.CLIENT_ERROR
+      ctx.event.errorType = input
+      ctx.event.logLevel = 'error'
+    }),
 })

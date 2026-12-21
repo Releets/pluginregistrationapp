@@ -1,5 +1,5 @@
-import { startEvent } from '@shared/lib/event'
 import { beforeAll, describe, expect, test } from 'bun:test'
+import { rejects } from 'node:assert/strict'
 
 beforeAll(() => {
   const store = new Map<string, string>()
@@ -58,18 +58,28 @@ describe('createAppTrpcClient', () => {
 })
 
 describe('backend tRPC routes', () => {
-  test('logs client events', async () => {
+  test('client reports have server-owned metadata and accept only error categories', async () => {
     const { appRouter } = await import('@backend/api/router')
+    const { default: db } = await import('@database/database')
+    const { events } = await import('@database/models')
+    const correlationId = crypto.randomUUID()
     const caller = appRouter.createCaller({
-      correlationId: crypto.randomUUID(),
+      correlationId,
       clientId: 'route-test',
     })
-
-    expect(
-      await caller.event.logEvent(
-        startEvent({ eventName: 'client.route-test' })
-      )
-    ).toEqual({ success: true })
+    const before = Date.now()
+    await caller.event.reportClientError('unhandledrejection')
+    const stored = db
+      .select()
+      .from(events)
+      .all()
+      .find(e => e.correlationId === correlationId)
+    expect(stored?.eventName).toBe('client_error')
+    expect(stored?.errorType).toBe('unhandledrejection')
+    expect(stored?.start.getTime()).toBeGreaterThanOrEqual(before)
+    const oldPayload = { eventName: 'queue.expire', start: new Date() }
+    // @ts-expect-error Verify runtime rejection of an old full event payload.
+    await rejects(caller.event.reportClientError(oldPayload))
   })
 
   test('formats and reports HTTP routing errors', async () => {

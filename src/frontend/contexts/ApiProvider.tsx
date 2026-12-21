@@ -1,10 +1,7 @@
 /**
  * React data layer: TanStack Query + tRPC TanStack integration (`useTRPC`, `TRPCProvider`).
  */
-import { startClientEvent } from '@frontend/lib/clientEvent'
 import { createAppTrpcClient, TRPCProvider } from '@frontend/lib/trpc'
-import { EVENT_NAMES } from '@shared/constants'
-import { setEventError } from '@shared/lib/event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
 
@@ -39,22 +36,15 @@ export function ApiProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [trpcClient] = useState(() => createAppTrpcClient())
 
   useEffect(() => {
-    const reportClientError = (error: unknown) => {
-      void trpcClient.event.logEvent
-        .mutate(
-          setEventError(
-            startClientEvent({ eventName: EVENT_NAMES.CLIENT_ERROR }),
-            error
-          )
-        )
+    const handleError = () => {
+      void trpcClient.event.reportClientError
+        .mutate('error')
         .catch(() => undefined)
     }
-
-    const handleError = (event: ErrorEvent) => {
-      reportClientError(event.error ?? event.message)
-    }
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      reportClientError(event.reason)
+    const handleUnhandledRejection = () => {
+      void trpcClient.event.reportClientError
+        .mutate('unhandledrejection')
+        .catch(() => undefined)
     }
 
     globalThis.addEventListener('error', handleError)

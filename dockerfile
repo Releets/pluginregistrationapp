@@ -17,7 +17,8 @@ RUN bun run build
 
 FROM dependencies AS development
 
-COPY . .
+COPY --chown=bun:bun . .
+USER bun
 
 ENV APP_HOST=0.0.0.0
 EXPOSE 3101
