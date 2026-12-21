@@ -13,7 +13,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     <MotionConfig
       reducedMotion="user"
       skipAnimations={reduced}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
+      transition={{ duration: 0.24, ease: 'easeOut' }}>
       <LazyMotion features={domMax} strict>
         {children}
       </LazyMotion>

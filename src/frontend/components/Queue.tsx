@@ -271,7 +271,7 @@ function QueueDetails({
               exit={{
                 clipPath: 'inset(0 0 100% 0)',
                 opacity: 0,
-                transition: { duration: 0.16 },
+                transition: { duration: 0.16, ease: 'easeOut' },
               }}>
               {!settings.hideLog && (
                 <section>

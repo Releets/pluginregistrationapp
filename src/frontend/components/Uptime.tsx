@@ -35,7 +35,7 @@ export function Uptime({ t }: { t: Language }) {
             <m.label
               initial={{ scaleY: 0.25, opacity: 0 }}
               animate={{ scaleY: 1, opacity: 1 }}
-              transition={{ duration: 0.18, delay: i * 0.008 }}
+              transition={{ duration: 0.18, delay: i * 0.008, ease: 'easeOut' }}
               key={date}
               className={
                 actual === 0 ? 'down' : actual === expected ? 'up' : 'partial'

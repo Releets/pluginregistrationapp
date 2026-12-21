@@ -523,16 +523,16 @@ main > p[role='status'] {
   }
   @media (prefers-reduced-motion: no-preference) {
     select::picker-icon {
-      transition: rotate 180ms ease-out;
+      transition: rotate 120ms ease-out;
     }
     ::picker(select) {
       opacity: 0;
       scale: 0.97;
       transition:
-        opacity 160ms,
-        scale 160ms,
-        overlay 160ms allow-discrete,
-        display 160ms allow-discrete;
+        opacity 120ms ease-out,
+        scale 120ms ease-out,
+        overlay 120ms ease-out allow-discrete,
+        display 120ms ease-out allow-discrete;
     }
     select:open::picker(select) {
       opacity: 1;
@@ -559,6 +559,7 @@ main > p[role='status'] {
       scale 130ms,
       translate 150ms,
       box-shadow 150ms;
+    transition-timing-function: ease-out;
   }
   button:enabled:active,
   a:active,
@@ -572,15 +573,11 @@ main > p[role='status'] {
   }
   .user svg,
   .disclosure svg,
-  dialog .icon svg,
   a svg {
     transition: transform 220ms ease-out;
   }
   .user:hover svg {
     transform: rotate(-12deg);
-  }
-  dialog .icon:hover svg {
-    transform: rotate(90deg);
   }
   a:hover svg {
     transform: translate(2px, -2px);
@@ -593,24 +590,20 @@ main > p[role='status'] {
     scale: 0.78;
   }
   input[type='checkbox']:checked {
-    animation: tick 220ms ease-out;
+    animation: tick 120ms ease-out;
   }
   input[type='checkbox']:not(:checked) {
-    animation: untick 180ms ease-out;
+    animation: untick 120ms ease-out;
   }
   dialog::backdrop {
-    transition: background-color 160ms ease-out;
+    transition: background-color 120ms ease-out;
   }
-  dialog[open] form > *,
-  dialog[open] > p,
-  dialog[open] > .line:last-child {
-    animation: appear 240ms ease-out backwards;
+  dialog[inert]::backdrop {
+    transition-duration: 90ms;
   }
-  dialog form > :nth-child(n + 3) {
-    animation-delay: 35ms;
-  }
-  dialog form > :nth-child(n + 6) {
-    animation-delay: 65ms;
+  #notification-help,
+  dialog form .primary span {
+    animation: appear 120ms ease-out;
   }
   p[role='alert'],
   .login p[role='alert'],
@@ -619,7 +612,7 @@ main > p[role='status'] {
   }
   .timeline label {
     transform-origin: bottom;
-    transition: scale 140ms;
+    transition: scale 140ms ease-out;
   }
   .timeline label:is(:hover, :focus-within) {
     scale: 1 1.06;
@@ -627,8 +620,8 @@ main > p[role='status'] {
   }
   .timeline span {
     transition:
-      opacity 140ms,
-      visibility 140ms;
+      opacity 140ms ease-out,
+      visibility 140ms ease-out;
   }
 }
 @keyframes untick {
